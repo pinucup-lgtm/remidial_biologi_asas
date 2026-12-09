@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Remedial Online & Anbuso Biologi MA (Timer 5 Menit + Sync Sheets)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary-green: #0f766e;
+      --dark-green: #115e59;
+      --soft-bg: #f0fdfa;
+    }
+    body {
+      background-color: #f8fafc;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #1e293b;
+    }
+    .navbar-custom {
+      background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+      color: white;
+    }
+    .card-custom {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.06);
+    }
+    .timer-box {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 1.05rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .timer-box.warning {
+      background: #7f1d1d;
+      color: #fecaca;
+      animation: pulseTimer 1s infinite;
+    }
+    @keyframes pulseTimer {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .opsi-item {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #ffffff;
+    }
+    .opsi-item:hover {
+      border-color: var(--primary-green);
+      background-color: var(--soft-bg);
+    }
+    .opsi-item.selected {
+      border-color: var(--primary-green);
+      background-color: #ccfbf1;
+      font-weight: 600;
+    }
+    .opsi-badge {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .opsi-item.selected .opsi-badge {
+      background: var(--primary-green);
+      color: white;
+    }
+    .nav-soal-btn {
+      width: 38px;
+      height: 38px;
+      font-weight: bold;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+    .badge-tuntas { background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
+    .badge-remed { background-color: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <nav class="navbar navbar-custom px-4 py-3 mb-4 shadow-sm">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+      <div>
+        <h5 class="mb-0 fw-bold">🧬 Portal Remedial Online Biologi - MA</h5>
+        <small class="opacity-75">Waktu Maksimal 5 Menit • Paket Soal Otomatis Sesuai Tingkat Kelas • Anbuso</small>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-light fw-bold text-dark" onclick="tampilkanHalaman('view-siswa-login')">👨‍🎓 Mode Siswa</button>
+        <button class="btn btn-sm btn-warning fw-bold" onclick="bukaModeGuru()">👩‍🏫 Panel Guru & Anbuso</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container pb-5">
+
+    <!-- =========================================================
+         1. HALAMAN LOGIN / IDENTITAS SISWA
+         ========================================================= -->
+    <div id="view-siswa-login" class="view-section">
+      <div class="row justify-content-center">
+        <div class="col-md-6">
+          <div class="card card-custom p-4">
+            <div class="text-center mb-3">
+              <span class="badge bg-success-subtle text-success px-3 py-2 mb-2">ASESMEN REMEDIAL BIOLOGI</span>
+              <h4 class="fw-bold">Identitas Peserta Remedial</h4>
+              <p class="text-muted small">Waktu pengerjaan maksimal <strong>5 menit</strong>. Jika waktu habis, jawaban yang sudah tersimpan otomatis dinilai.</p>
+            </div>
+
+            <div class="alert alert-info py-2 small" id="info-tingkat-otomatis">
+              Pilih atau ketik kelas (misalnya <strong>X-1</strong>, <strong>XI-1</strong>, atau <strong>XII-1</strong>) untuk mendeteksi paket soal.
+            </div>
+
+            <form onsubmit="mulaiUjian(event)">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Nama Lengkap Siswa</label>
+                <input type="text" id="inputNama" class="form-control" placeholder="Contoh: Siti Rahmawati" required>
+              </div>
+              <div class="row">
+                <div class="col-md-7 mb-3">
+                  <label class="form-label fw-semibold">Kelas</label>
+                  <input type="text" id="inputKelas" list="daftarKelasOpsi" class="form-control" placeholder="Pilih atau ketik: X-1, XI-1, XII-1..." oninput="deteksiTingkatDariInputKelas()" onchange="deteksiTingkatDariInputKelas()" required>
+                  <datalist id="daftarKelasOpsi">
+                    <option value="X-1">
+                    <option value="X-2">
+                    <option value="X-3">
+                    <option value="XI-1">
+                    <option value="XI-2">
+                    <option value="XI-3">
+                    <option value="XII-1">
+                    <option value="XII-2">
+                    <option value="XII-3">
+                  </datalist>
+                </div>
+                <div class="col-md-5 mb-3">
+                  <label class="form-label fw-semibold">Nomor Absen</label>
+                  <input type="number" id="inputAbsen" class="form-control" min="1" max="60" placeholder="Contoh: 08" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-success w-100 py-2 fw-bold mt-2" style="background-color: var(--primary-green);">
+                ▶ Mulai Mengerjakan Soal (Batas 05:00)
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         2. HALAMAN PENGERJAAN SOAL SISWA
+         ========================================================= -->
+    <div id="view-siswa-ujian" class="view-section d-none">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3 flex-wrap gap-2">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-dark" id="ujian-identitas-badge">Nama - Kelas - Absen</span>
+                <span class="badge bg-primary" id="ujian-tingkat-badge">Kelas X</span>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <span class="fw-bold text-success small" id="ujian-progress-text">Soal 1 dari 5</span>
+                <div class="timer-box" id="timer-display">⏱ 05:00</div>
+              </div>
+            </div>
+
+            <div id="area-pertanyaan" class="mb-4 fs-6" style="line-height: 1.6;"></div>
+            <div id="area-opsi"></div>
+
+            <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+              <button class="btn btn-outline-secondary" id="btn-prev" onclick="pindahSoal(-1)">⬅ Sebelumnya</button>
+              <button class="btn btn-success" id="btn-next" onclick="pindahSoal(1)" style="background-color: var(--primary-green);">Selanjutnya ➡</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="card card-custom p-4">
+            <h6 class="fw-bold mb-3">Navigasi Nomor Soal</h6>
+            <div id="grid-nomor-soal" class="d-flex flex-wrap gap-2 mb-4"></div>
+            <hr>
+            <button class="btn btn-danger w-100 fw-bold py-2" onclick="selesaikanUjian(false)">
+              ✔ Selesai & Kirim Jawaban
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         3. HALAMAN HASIL SISWA SETELAH SUBMIT
+         ========================================================= -->
+    <div id="view-siswa-hasil" class="view-section d-none">
+      <div class="row justify-content-center">
+        <div class="col-md-6">
+          <div class="card card-custom p-4 text-center">
+            <h4 class="fw-bold text-success mb-2">🎉 Pengerjaan Remedial Selesai!</h4>
+            <p class="text-muted mb-2" id="hasil-identitas"></p>
+            <div id="hasil-catatan-waktu" class="small fw-semibold mb-3"></div>
+            <div class="p-4 rounded-3 mb-3" style="background-color: var(--soft-bg);">
+              <div class="small text-muted">NILAI AKHIR REMEDIAL</div>
+              <div class="display-3 fw-bold" style="color: var(--primary-green);" id="hasil-skor">0</div>
+              <div id="hasil-status-badge" class="mt-2"></div>
+            </div>
+            <p class="small text-muted">Data nilai dan rincian jawaban telah tersimpan serta ternilai otomatis untuk analisis guru.</p>
+            <button class="btn btn-outline-primary mt-2" onclick="tampilkanHalaman('view-siswa-login')">Kembali ke Halaman Awal</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         4. PANEL GURU (UPLOAD DOCX PER TINGKAT, PANTAU & ANBUSO)
+         ========================================================= -->
+    <div id="view-guru" class="view-section d-none">
+      <ul class="nav nav-tabs mb-3 fw-semibold" id="guruTabs">
+        <li class="nav-item">
+          <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-banksoal">📄 1. Bank Soal (.docx) per Kelas</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-pantau" onclick="muatDataMonitoring()">📊 2. Pantau Hasil Siswa</button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-anbuso" onclick="hitungAnbusoRemedial()">🔬 3. Anbuso Remedial Otomatis</button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1: UPLOAD DOCX PER TINGKAT KELAS -->
+        <div class="tab-pane fade show active" id="tab-banksoal">
+          <div class="card card-custom p-4 mb-3">
+            <h5 class="fw-bold mb-3">Impor Bank Soal Pilihan Ganda (5 Opsi) dari File Word (.docx)</h5>
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Target Tingkat Kelas Soal</label>
+                <select id="guruTargetTingkat" class="form-select fw-bold" onchange="renderPreviewBankSoal()">
+                  <option value="X">Kelas X (10)</option>
+                  <option value="XI">Kelas XI (11)</option>
+                  <option value="XII">Kelas XII (12)</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Pilih File Soal (.docx)</label>
+                <input type="file" id="fileDocx" class="form-control" accept=".docx" onchange="imporFileDocx(event)">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label fw-semibold">KKM Remedial</label>
+                <input type="number" id="settingKKM" class="form-control" value="75" onchange="simpanPengaturanGuru()">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">URL Apps Script (Opsional)</label>
+                <input type="text" id="settingGasUrl" class="form-control" placeholder="https://script.google.com/macros/s/..." onchange="simpanPengaturanGuru()">
+              </div>
+            </div>
+
+            <div class="alert alert-secondary mt-3 mb-0 small">
+              <strong>Format penulisan di Word (.docx):</strong><br>
+              <code>1. Teks pertanyaan...</code><br>
+              <code>A. Opsi A</code> | <code>B. Opsi B</code> | <code>C. Opsi C</code> | <code>D. Opsi D</code> | <code>E. Opsi E</code><br>
+              <code>Kunci: C</code>
+            </div>
+          </div>
+
+          <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <h6 class="fw-bold mb-0">
+                Pratinjau Soal Tingkat <span class="text-primary" id="label-tingkat-preview">Kelas X</span>
+                (<span id="count-soal-terpasang">0</span> Butir)
+              </h6>
+              <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-success" onclick="unduhTemplateContoh()">⬇ Unduh Contoh Format Soal (.txt)</button>
+                <button class="btn btn-sm btn-outline-danger" onclick="resetTingkatSoalDefault()">↺ Kembalikan Soal Contoh Tingkat Ini</button>
+              </div>
+            </div>
+            <div id="preview-bank-soal" class="table-responsive"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PANTAU HASIL SISWA -->
+        <div class="tab-pane fade" id="tab-pantau">
+          <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <div>
+                <h5 class="fw-bold mb-0">Rekapitulasi Pengerjaan Remedial Siswa</h5>
+                <small class="text-muted" id="status-sync-sheets">Otomatis terkoreksi sesuai tingkat kelas masing-masing siswa.</small>
+              </div>
+              <div class="d-flex gap-2 align-items-center flex-wrap">
+                <select id="filterTingkatPantau" class="form-select form-select-sm" style="width: 140px;" onchange="muatDataMonitoring()">
+                  <option value="ALL">Semua Tingkat</option>
+                  <option value="X">Kelas X</option>
+                  <option value="XI">Kelas XI</option>
+                  <option value="XII">Kelas XII</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-primary fw-bold" id="btn-tarik-data" onclick="tarikDataDariGoogleSheets()">
+                  🔄 Tarik Data
+                </button>
+                <button type="button" class="btn btn-sm btn-success fw-bold" onclick="eksporExcelLengkap()">
+                  🟢 Ekspor Hasil & Anbuso (.xlsx)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="hapusSemuaHasilSiswa()">
+                  🗑️ Hapus Riwayat
+                </button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-bordered table-hover align-middle text-center" id="tabelMonitoring">
+                <thead class="table-light">
+                  <tr>
+                    <th>No</th>
+                    <th>Waktu</th>
+                    <th class="text-start">Nama Siswa</th>
+                    <th>Kelas</th>
+                    <th>Tingkat</th>
+                    <th>No. Absen</th>
+                    <th>Benar / Total</th>
+                    <th>Nilai</th>
+                    <th>Ketuntasan</th>
+                    <th>Keterangan Submit</th>
+                    <th>Rincian Jawaban</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: ANBUSO REMEDIAL OTOMATIS -->
+        <div class="tab-pane fade" id="tab-anbuso">
+          <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <div>
+                <h5 class="fw-bold mb-0">Analisis Butir Soal (Anbuso) Hasil Remedial</h5>
+                <small class="text-muted">Pilih tingkat kelas untuk menganalisis butir soal kelas tersebut.</small>
+              </div>
+              <div class="d-flex gap-2 align-items-center">
+                <select id="filterTingkatAnbuso" class="form-select form-select-sm fw-bold" style="width: 140px;" onchange="hitungAnbusoRemedial()">
+                  <option value="X">Kelas X</option>
+                  <option value="XI">Kelas XI</option>
+                  <option value="XII">Kelas XII</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-success fw-bold" onclick="eksporExcelLengkap()">🟢 Unduh Laporan Anbuso (.xlsx)</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-bordered align-middle text-center" id="tabelAnbuso">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width: 55px;">No</th>
+                    <th class="text-start" style="width: 300px;">Cuplikan Pertanyaan</th>
+                    <th>Kunci</th>
+                    <th>Jml Benar</th>
+                    <th>Tingkat Kesukaran (P)</th>
+                    <th>Daya Pembeda (D)</th>
+                    <th>Sebaran Opsi (A / B / C / D / E)</th>
+                    <th>Status Butir</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const PIN_GURU = "1234";
+    const DURASI_REMEDIAL_DETIK = 5 * 60; // Maksimal 5 menit = 300 detik
+
+    const DEFAULT_SOAL_PER_TINGKAT = {
+      X: [
+        {
+          no: 1,
+          pertanyaan: "Organel sel eukariotik yang memiliki membran ganda dan berperan utama dalam sintesis ATP melalui respirasi aerob adalah...",
+          opsi: { A: "Badan Golgi", B: "Lisosom", C: "Mitokondria", D: "Ribosom", E: "Peroksisom" },
+          kunci: "C"
+        },
+        {
+          no: 2,
+          pertanyaan: "Peristiwa perpindahan molekul air dari larutan hipotonik ke hipertonik melalui membran semipermeabel disebut...",
+          opsi: { A: "Difusi terfasilitasi", B: "Osmosis", C: "Transpor aktif", D: "Endositosis", E: "Eksositosis" },
+          kunci: "B"
+        }
+      ],
+      XI: [
+        {
+          no: 1,
+          pertanyaan: "Jaringan tumbuhan yang sel-selnya masih aktif membelah secara meristematik dan terletak di ujung akar serta ujung batang disebut...",
+          opsi: { A: "Meristem lateral", B: "Meristem apikal", C: "Meristem interkalar", D: "Parenkim palisade", E: "Sklerenkim" },
+          kunci: "B"
+        },
+        {
+          no: 2,
+          pertanyaan: "Komponen darah yang berperan langsung dalam proses pembekuan darah ketika terjadi luka pada pembuluh darah adalah...",
+          opsi: { A: "Eritrosit", B: "Leukosit", C: "Trombosit", D: "Plasma darah", E: "Albumin" },
+          kunci: "C"
+        }
+      ],
+      XII: [
+        {
+          no: 1,
+          pertanyaan: "Tahap respirasi seluler yang berlangsung di matriks mitokondria dan menghasilkan NADH, FADH2, serta ATP adalah...",
+          opsi: { A: "Glikolisis", B: "Dekarboksilasi oksidatif", C: "Siklus Krebs", D: "Fermentasi asam laktat", E: "Fotolisis" },
+          kunci: "C"
+        },
+        {
+          no: 2,
+          pertanyaan: "Peristiwa pindah silang (crossing over) antarkromatid kromosom homolog pada pembelahan meiosis terjadi pada tahap...",
+          opsi: { A: "Profase I", B: "Metafase I", C: "Anafase I", D: "Telofase II", E: "Profase II" },
+          kunci: "A"
+        }
+      ]
+    };
+
+    let bankSoalPerTingkat = { X: [], XI: [], XII: [] };
+    let hasilSiswaList = [];
+    let siswaAktif = null;
+    let soalUjianAktif = [];
+    let jawabanSiswaAktif = {};
+    let indeksSoalAktif = 0;
+
+    let sisaWaktuDetik = DURASI_REMEDIAL_DETIK;
+    let timerIntervalId = null;
+    let sedangProsesSubmit = false;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const savedSoal = localStorage.getItem("remed_bio_soal_tingkat_v1");
+      if (savedSoal) {
+        bankSoalPerTingkat = JSON.parse(savedSoal);
+      } else {
+        bankSoalPerTingkat = JSON.parse(JSON.stringify(DEFAULT_SOAL_PER_TINGKAT));
+      }
+
+      const savedHasil = localStorage.getItem("remed_bio_hasil_tingkat_v1");
+      hasilSiswaList = savedHasil ? JSON.parse(savedHasil) : [];
+
+      const savedKkm = localStorage.getItem("remed_bio_kkm");
+      if (savedKkm) document.getElementById("settingKKM").value = savedKkm;
+
+      const savedGas = localStorage.getItem("remed_bio_gas");
+      if (savedGas) document.getElementById("settingGasUrl").value = savedGas;
+
+      deteksiTingkatDariInputKelas();
+      renderPreviewBankSoal();
+    });
+
+    function deteksiTingkatDariKelas(teksKelas) {
+      const clean = (teksKelas || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!clean) return null;
+
+      if (/\bXII\b/.test((teksKelas || "").toUpperCase()) || clean.startsWith("XII") || clean.startsWith("12")) {
+        return "XII";
+      }
+      if (/\bXI\b/.test((teksKelas || "").toUpperCase()) || clean.startsWith("XI") || clean.startsWith("11")) {
+        return "XI";
+      }
+      if (/\bX\b/.test((teksKelas || "").toUpperCase()) || clean.startsWith("X") || clean.startsWith("10")) {
+        return "X";
+      }
+      return null;
+    }
+
+    function deteksiTingkatDariInputKelas() {
+      const nilaiKelas = document.getElementById("inputKelas").value.trim();
+      const tingkat = deteksiTingkatDariKelas(nilaiKelas);
+      const kkm = document.getElementById("settingKKM").value || 75;
+      const box = document.getElementById("info-tingkat-otomatis");
+
+      if (!tingkat) {
+        box.className = "alert alert-info py-2 small";
+        box.innerHTML = `Pilih atau ketik kelas (misalnya <strong>X-1</strong>, <strong>XI-1</strong>, atau <strong>XII-1</strong>) untuk membuka soal sesuai tingkat kelas • Waktu: <strong>5 Menit</strong> • KKM: <strong>${kkm}</strong>`;
+        return null;
+      }
+
+      const jumlahSoal = (bankSoalPerTingkat[tingkat] || []).length;
+      box.className = "alert alert-success py-2 small";
+      box.innerHTML = `Tingkat terdeteksi otomatis: <strong>Kelas ${tingkat}</strong> • Paket Soal: <strong>${jumlahSoal} Butir PG (A–E)</strong> • Waktu: <strong>05:00</strong> • KKM: <strong>${kkm}</strong>`;
+      return tingkat;
+    }
+
+    function tampilkanHalaman(idSection) {
+      if (idSection !== "view-siswa-ujian") {
+        hentikanTimerUjian();
+      }
+      document.querySelectorAll(".view-section").forEach(el => el.classList.add("d-none"));
+      document.getElementById(idSection).classList.remove("d-none");
+      if (idSection === "view-siswa-login") deteksiTingkatDariInputKelas();
+    }
+
+    function bukaModeGuru() {
+      const pin = prompt("Masukkan PIN Panel Guru (Default: 1234):");
+      if (pin === PIN_GURU) {
+        tampilkanHalaman("view-guru");
+        renderPreviewBankSoal();
+        muatDataMonitoring();
+        hitungAnbusoRemedial();
+      } else if (pin !== null) {
+        alert("PIN salah!");
+      }
+    }
+
+    function simpanPengaturanGuru() {
+      localStorage.setItem("remed_bio_kkm", document.getElementById("settingKKM").value);
+      localStorage.setItem("remed_bio_gas", document.getElementById("settingGasUrl").value.trim());
+      deteksiTingkatDariInputKelas();
+    }
+
+    function formatWaktuMenitDetik(totalDetik) {
+      const aman = Math.max(0, totalDetik);
+      const menit = String(Math.floor(aman / 60)).padStart(2, "0");
+      const detik = String(aman % 60).padStart(2, "0");
+      return `${menit}:${detik}`;
+    }
+
+    function perbaruiTampilanTimer() {
+      const el = document.getElementById("timer-display");
+      if (!el) return;
+      el.innerText = `⏱ ${formatWaktuMenitDetik(sisaWaktuDetik)}`;
+      if (sisaWaktuDetik <= 60) {
+        el.classList.add("warning");
+      } else {
+        el.classList.remove("warning");
+      }
+    }
+
+    function mulaiTimerUjian() {
+      hentikanTimerUjian();
+      sisaWaktuDetik = DURASI_REMEDIAL_DETIK;
+      sedangProsesSubmit = false;
+      perbaruiTampilanTimer();
+
+      timerIntervalId = setInterval(() => {
+        sisaWaktuDetik--;
+        perbaruiTampilanTimer();
+
+        if (sisaWaktuDetik <= 0) {
+          hentikanTimerUjian();
+          selesaikanUjian(true);
+        }
+      }, 1000);
+    }
+
+    function hentikanTimerUjian() {
+      if (timerIntervalId !== null) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+    }
+
+    function imporFileDocx(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const tingkatTarget = document.getElementById("guruTargetTingkat").value;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        mammoth.extractRawText({ arrayBuffer: e.target.result })
+          .then(function(result) {
+            const parsed = parseTeksSoalDocx(result.value);
+            if (parsed.length === 0) {
+              alert("Gagal mendeteksi soal dari file .docx. Pastikan soal menggunakan nomor (1., 2., ...), opsi A–E, dan Kunci: X.");
+              return;
+            }
+
+            bankSoalPerTingkat[tingkatTarget] = parsed;
+            localStorage.setItem("remed_bio_soal_tingkat_v1", JSON.stringify(bankSoalPerTingkat));
+            renderPreviewBankSoal();
+            deteksiTingkatDariInputKelas();
+            alert(`✓ Berhasil mengimpor ${parsed.length} soal untuk Kelas ${tingkatTarget} dari ${file.name}!`);
+          })
+          .catch(() => alert("Terjadi kesalahan saat membaca file .docx."));
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function parseTeksSoalDocx(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const daftarSoal = [];
+      let current = null;
+
+      const regexNomor = /^(\d+)[\.\)]\s*(.+)$/;
+      const regexOpsi = /^([A-Ea-e])[\.\)]\s*(.+)$/;
+      const regexKunci = /^(?:kunci|jawaban)\s*[:=\-]\s*([A-Ea-e])/i;
+
+      lines.forEach(line => {
+        const matchKunci = line.match(regexKunci);
+        if (matchKunci && current) {
+          current.kunci = matchKunci[1].toUpperCase();
+          return;
+        }
+
+        const matchOpsi = line.match(regexOpsi);
+        if (matchOpsi && current) {
+          current.opsi[matchOpsi[1].toUpperCase()] = matchOpsi[2].trim();
+          return;
+        }
+
+        const matchNomor = line.match(regexNomor);
+        if (matchNomor) {
+          if (current && current.pertanyaan) {
+            daftarSoal.push(current);
+          }
+          current = {
+            no: daftarSoal.length + 1,
+            pertanyaan: matchNomor[2].trim(),
+            opsi: { A: "", B: "", C: "", D: "", E: "" },
+            kunci: "A"
+          };
+          return;
+        }
+
+        if (current && !current.opsi.A) {
+          current.pertanyaan += " " + line;
+        }
+      });
+
+      if (current && current.pertanyaan) {
+        daftarSoal.push(current);
+      }
+
+      return daftarSoal;
+    }
+
+    function renderPreviewBankSoal() {
+      const tingkat = document.getElementById("guruTargetTingkat").value;
+      const soalList = bankSoalPerTingkat[tingkat] || [];
+
+      document.getElementById("label-tingkat-preview").innerText = `Kelas ${tingkat}`;
+      document.getElementById("count-soal-terpasang").innerText = soalList.length;
+
+      let html = `<table class="table table-sm table-bordered align-middle">
+        <thead class="table-light text-center">
+          <tr>
+            <th style="width: 50px;">No</th>
+            <th>Pertanyaan & Opsi Jawaban (A–E)</th>
+            <th style="width: 90px;">Kunci</th>
+          </tr>
+        </thead><tbody>`;
+
+      soalList.forEach((s, idx) => {
+        html += `<tr>
+          <td class="text-center fw-bold">${idx + 1}</td>
+          <td>
+            <div class="fw-semibold mb-1">${s.pertanyaan}</div>
+            <div class="small text-muted">
+              <strong>A.</strong> ${s.opsi.A} &nbsp;|&nbsp;
+              <strong>B.</strong> ${s.opsi.B} &nbsp;|&nbsp;
+              <strong>C.</strong> ${s.opsi.C} &nbsp;|&nbsp;
+              <strong>D.</strong> ${s.opsi.D} &nbsp;|&nbsp;
+              <strong>E.</strong> ${s.opsi.E}
+            </div>
+          </td>
+          <td class="text-center">
+            <select class="form-select form-select-sm fw-bold text-center" onchange="ubahKunciSoal('${tingkat}', ${idx}, this.value)">
+              ${["A", "B", "C", "D", "E"].map(h => `<option value="${h}" ${s.kunci === h ? "selected" : ""}>${h}</option>`).join("")}
+            </select>
+          </td>
+        </tr>`;
+      });
+
+      html += `</tbody></table>`;
+      document.getElementById("preview-bank-soal").innerHTML = html;
+    }
+
+    function ubahKunciSoal(tingkat, idx, kunciBaru) {
+      bankSoalPerTingkat[tingkat][idx].kunci = kunciBaru;
+      localStorage.setItem("remed_bio_soal_tingkat_v1", JSON.stringify(bankSoalPerTingkat));
+    }
+
+    function resetTingkatSoalDefault() {
+      const tingkat = document.getElementById("guruTargetTingkat").value;
+      if (confirm(`Kembalikan soal Kelas ${tingkat} ke soal contoh bawaan?`)) {
+        bankSoalPerTingkat[tingkat] = JSON.parse(JSON.stringify(DEFAULT_SOAL_PER_TINGKAT[tingkat]));
+        localStorage.setItem("remed_bio_soal_tingkat_v1", JSON.stringify(bankSoalPerTingkat));
+        renderPreviewBankSoal();
+        deteksiTingkatDariInputKelas();
+      }
+    }
+
+    function unduhTemplateContoh() {
+      const tingkat = document.getElementById("guruTargetTingkat").value;
+      const contoh = `1. Contoh pertanyaan Biologi Kelas ${tingkat}...\nA. Pilihan A\nB. Pilihan B\nC. Pilihan C\nD. Pilihan D\nE. Pilihan E\nKunci: C`;
+      const blob = new Blob([contoh], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Template_Soal_Biologi_Kelas_${tingkat}.txt`;
+      a.click();
+    }
+
+    function mulaiUjian(e) {
+      e.preventDefault();
+      const kelasText = document.getElementById("inputKelas").value.trim();
+      const tingkat = deteksiTingkatDariKelas(kelasText);
+
+      if (!tingkat) {
+        alert("Pastikan isian kelas mengandung tingkat kelas X, XI, atau XII (contoh: X-1, XI-2, XII-1).");
+        return;
+      }
+
+      soalUjianAktif = bankSoalPerTingkat[tingkat] || [];
+      if (soalUjianAktif.length === 0) {
+        alert(`Paket soal untuk Kelas ${tingkat} belum tersedia.`);
+        return;
+      }
+
+      siswaAktif = {
+        nama: document.getElementById("inputNama").value.trim(),
+        kelas: kelasText,
+        tingkat: tingkat,
+        absen: document.getElementById("inputAbsen").value.trim()
+      };
+
+      jawabanSiswaAktif = {};
+      indeksSoalAktif = 0;
+
+      document.getElementById("ujian-identitas-badge").innerText =
+        `${siswaAktif.nama} • ${siswaAktif.kelas} • Absen ${siswaAktif.absen}`;
+      document.getElementById("ujian-tingkat-badge").innerText = `Paket Soal: Kelas ${tingkat}`;
+
+      tampilkanHalaman("view-siswa-ujian");
+      renderSoalAktif();
+      mulaiTimerUjian();
+    }
+
+    function renderSoalAktif() {
+      const soal = soalUjianAktif[indeksSoalAktif];
+      document.getElementById("ujian-progress-text").innerText =
+        `Soal ${indeksSoalAktif + 1} dari ${soalUjianAktif.length}`;
+
+      document.getElementById("area-pertanyaan").innerHTML =
+        `<strong>${indeksSoalAktif + 1}.</strong> ${soal.pertanyaan}`;
+
+      const pilihanDipilih = jawabanSiswaAktif[indeksSoalAktif] || "";
+      let htmlOpsi = "";
+
+      ["A", "B", "C", "D", "E"].forEach(huruf => {
+        if (!soal.opsi[huruf]) return;
+        const isSelected = pilihanDipilih === huruf;
+        htmlOpsi += `
+          <div class="opsi-item ${isSelected ? "selected" : ""}" onclick="pilihJawaban('${huruf}')">
+            <div class="opsi-badge">${huruf}</div>
+            <div>${soal.opsi[huruf]}</div>
+          </div>`;
+      });
+
+      document.getElementById("area-opsi").innerHTML = htmlOpsi;
+      document.getElementById("btn-prev").disabled = indeksSoalAktif === 0;
+      document.getElementById("btn-next").disabled = indeksSoalAktif === soalUjianAktif.length - 1;
+
+      renderGridNomor();
+    }
+
+    function pilihJawaban(huruf) {
+      jawabanSiswaAktif[indeksSoalAktif] = huruf;
+      renderSoalAktif();
+    }
+
+    function pindahSoal(arah) {
+      const target = indeksSoalAktif + arah;
+      if (target >= 0 && target < soalUjianAktif.length) {
+        indeksSoalAktif = target;
+        renderSoalAktif();
+      }
+    }
+
+    function lompatKeSoal(idx) {
+      indeksSoalAktif = idx;
+      renderSoalAktif();
+    }
+
+    function renderGridNomor() {
+      const grid = document.getElementById("grid-nomor-soal");
+      let html = "";
+      soalUjianAktif.forEach((_, idx) => {
+        const sudahJawab = !!jawabanSiswaAktif[idx];
+        const sedangAktif = idx === indeksSoalAktif;
+        let btnClass = "btn-outline-secondary";
+        if (sedangAktif) btnClass = "btn-dark";
+        else if (sudahJawab) btnClass = "btn-success";
+
+        html += `<button type="button" class="btn ${btnClass} nav-soal-btn" onclick="lompatKeSoal(${idx})">${idx + 1}</button>`;
+      });
+      grid.innerHTML = html;
+    }
+
+    function selesaikanUjian(otomatisKarenaWaktuHabis = false) {
+      if (sedangProsesSubmit || !siswaAktif) return;
+
+      const terjawab = Object.keys(jawabanSiswaAktif).length;
+      if (!otomatisKarenaWaktuHabis && terjawab < soalUjianAktif.length) {
+        if (!confirm(`Baru ${terjawab} dari ${soalUjianAktif.length} soal yang dijawab. Yakin ingin mengumpulkan sekarang?`)) {
+          return;
+        }
+      }
+
+      sedangProsesSubmit = true;
+      hentikanTimerUjian();
+
+      const waktuTerpakaiDetik = DURASI_REMEDIAL_DETIK - Math.max(0, sisaWaktuDetik);
+      const keteranganSubmit = otomatisKarenaWaktuHabis
+        ? `Waktu Habis (${formatWaktuMenitDetik(waktuTerpakaiDetik)}/05:00)`
+        : `Selesai (${formatWaktuMenitDetik(waktuTerpakaiDetik)}/05:00)`;
+
+      let jumlahBenar = 0;
+      const arrayJawaban = [];
+
+      soalUjianAktif.forEach((soal, idx) => {
+        const jwb = jawabanSiswaAktif[idx] || "-";
+        arrayJawaban.push(jwb);
+        if (jwb === soal.kunci) jumlahBenar++;
+      });
+
+      const nilaiAkhir = soalUjianAktif.length > 0
+        ? Math.round((jumlahBenar / soalUjianAktif.length) * 100)
+        : 0;
+      const kkm = parseFloat(document.getElementById("settingKKM").value) || 75;
+      const tuntas = nilaiAkhir >= kkm;
+
+      const rekamanBaru = {
+        waktu: new Date().toLocaleString("id-ID"),
+        nama: siswaAktif.nama,
+        kelas: siswaAktif.kelas,
+        tingkat: siswaAktif.tingkat,
+        absen: siswaAktif.absen,
+        benar: jumlahBenar,
+        total: soalUjianAktif.length,
+        nilai: nilaiAkhir,
+        tuntas: tuntas,
+        statusWaktu: keteranganSubmit,
+        jawaban: arrayJawaban
+      };
+
+      hasilSiswaList.push(rekamanBaru);
+      localStorage.setItem("remed_bio_hasil_tingkat_v1", JSON.stringify(hasilSiswaList));
+
+      const gasUrl = document.getElementById("settingGasUrl").value.trim();
+      if (gasUrl) {
+        fetch(gasUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "simpan_hasil", data: rekamanBaru })
+        }).catch(err => console.error("Sync error:", err));
+      }
+
+      document.getElementById("hasil-identitas").innerText =
+        `${siswaAktif.nama} • ${siswaAktif.kelas} (Tingkat ${siswaAktif.tingkat}) • No. Absen ${siswaAktif.absen}`;
+
+      const catatanWaktuEl = document.getElementById("hasil-catatan-waktu");
+      if (otomatisKarenaWaktuHabis) {
+        catatanWaktuEl.className = "small fw-semibold text-danger mb-3";
+        catatanWaktuEl.innerText = `⏰ Waktu 5 menit telah berakhir — ${terjawab} dari ${soalUjianAktif.length} jawaban yang tersimpan telah dinilai otomatis.`;
+      } else {
+        catatanWaktuEl.className = "small fw-semibold text-success mb-3";
+        catatanWaktuEl.innerText = `✔ Dikumpulkan dalam waktu ${formatWaktuMenitDetik(waktuTerpakaiDetik)} (${terjawab}/${soalUjianAktif.length} soal terjawab).`;
+      }
+
+      document.getElementById("hasil-skor").innerText = nilaiAkhir;
+      document.getElementById("hasil-status-badge").innerHTML = tuntas
+        ? `<span class="badge-tuntas">TUNTAS (Benar ${jumlahBenar}/${soalUjianAktif.length})</span>`
+        : `<span class="badge-remed">BELUM TUNTAS (Benar ${jumlahBenar}/${soalUjianAktif.length})</span>`;
+
+      tampilkanHalaman("view-siswa-hasil");
+    }
+
+    function muatDataMonitoring() {
+      const filter = document.getElementById("filterTingkatPantau").value;
+      const tbody = document.querySelector("#tabelMonitoring tbody");
+
+      const tersaring = filter === "ALL"
+        ? hasilSiswaList
+        : hasilSiswaList.filter(item => item.tingkat === filter);
+
+      if (tersaring.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-muted py-4">Belum ada data hasil remedial untuk filter tingkat ini.</td></tr>`;
+        return;
+      }
+
+      let html = "";
+      tersaring.forEach((item, idx) => {
+        const badgeWaktuClass = (item.statusWaktu || "").startsWith("Waktu Habis") ? "text-danger fw-semibold" : "text-muted";
+        html += `<tr>
+          <td>${idx + 1}</td>
+          <td class="small">${item.waktu}</td>
+          <td class="text-start fw-semibold">${item.nama}</td>
+          <td>${item.kelas}</td>
+          <td><span class="badge bg-primary">Kelas ${item.tingkat}</span></td>
+          <td>${item.absen}</td>
+          <td>${item.benar} / ${item.total}</td>
+          <td class="fw-bold fs-6">${item.nilai}</td>
+          <td><span class="${item.tuntas ? "badge-tuntas" : "badge-remed"}">${item.tuntas ? "TUNTAS" : "REMEDIAL"}</span></td>
+          <td class="small ${badgeWaktuClass}">${item.statusWaktu || "-"}</td>
+          <td class="small font-monospace">${Array.isArray(item.jawaban) ? item.jawaban.join(", ") : item.jawaban}</td>
+        </tr>`;
+      });
+      tbody.innerHTML = html;
+    }
+
+    async function tarikDataDariGoogleSheets() {
+      const gasUrl = document.getElementById("settingGasUrl").value.trim();
+      if (!gasUrl) {
+        alert("Masukkan URL Web App Google Apps Script terlebih dahulu pada Tab 1!");
+        return;
+      }
+
+      const btn = document.getElementById("btn-tarik-data");
+      const statusEl = document.getElementById("status-sync-sheets");
+      const teksAsli = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = "⏳ Menarik...";
+      if (statusEl) statusEl.innerText = "Menghubungkan ke Google Sheets...";
+
+      try {
+        const response = await fetch(gasUrl, { method: "GET" });
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Format respons tidak sesuai array.");
+        }
+
+        const kkm = parseFloat(document.getElementById("settingKKM").value) || 75;
+        hasilSiswaList = data.map(row => {
+          const tingkatTerdeteksi = row.tingkat || deteksiTingkatDariKelas(row.kelas) || "X";
+          const nilaiAngka = Number(row.nilai || 0);
+          return {
+            waktu: String(row.waktu || ""),
+            nama: String(row.nama || ""),
+            kelas: String(row.kelas || ""),
+            tingkat: tingkatTerdeteksi,
+            absen: String(row.absen || ""),
+            benar: Number(row.benar || 0),
+            total: Number(row.total || 0),
+            nilai: nilaiAngka,
+            tuntas: typeof row.tuntas === "boolean" ? row.tuntas : nilaiAngka >= kkm,
+            statusWaktu: String(row.statusWaktu || "-"),
+            jawaban: Array.isArray(row.jawaban)
+              ? row.jawaban
+              : String(row.jawaban || "").split(",").map(s => s.trim()).filter(Boolean)
+          };
+        });
+
+        localStorage.setItem("remed_bio_hasil_tingkat_v1", JSON.stringify(hasilSiswaList));
+        muatDataMonitoring();
+        hitungAnbusoRemedial();
+
+        if (statusEl) {
+          statusEl.innerText = `✓ Tersinkronisasi dengan Google Sheets (${hasilSiswaList.length} data siswa • ${new Date().toLocaleTimeString("id-ID")})`;
+        }
+      } catch (err) {
+        console.error(err);
+        if (statusEl) {
+          statusEl.innerText = "Gagal menarik data dari Google Sheets. Pastikan Web App di-deploy dengan akses Anyone.";
+        }
+        alert("Gagal menarik data dari Google Sheets. Periksa URL Apps Script dan izin akses Web App (Anyone).");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = teksAsli;
+      }
+    }
+
+    function hitungAnbusoRemedial() {
+      const tingkat = document.getElementById("filterTingkatAnbuso").value;
+      const soalTingkat = bankSoalPerTingkat[tingkat] || [];
+      const dataTingkat = hasilSiswaList.filter(s => s.tingkat === tingkat);
+      const tbody = document.querySelector("#tabelAnbuso tbody");
+      const N = dataTingkat.length;
+
+      if (N === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-muted py-4">Belum ada siswa Kelas ${tingkat} yang mengumpulkan hasil remedial.</td></tr>`;
+        return;
+      }
+
+      const sorted = [...dataTingkat].sort((a, b) => b.nilai - a.nilai);
+      const half = Math.max(1, Math.floor(N / 2));
+      const kelompokAtas = sorted.slice(0, half);
+      const kelompokBawah = sorted.slice(N - half);
+
+      let html = "";
+      soalTingkat.forEach((soal, idx) => {
+        const dist = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+        let jmlBenar = 0;
+
+        dataTingkat.forEach(s => {
+          const jwb = Array.isArray(s.jawaban) ? s.jawaban[idx] : "";
+          if (dist[jwb] !== undefined) dist[jwb]++;
+          if (jwb === soal.kunci) jmlBenar++;
+        });
+
+        const P = jmlBenar / N;
+        let kategoriP = "Sedang";
+        if (P > 0.70) kategoriP = "Mudah";
+        else if (P < 0.30) kategoriP = "Sukar";
+
+        const benarAtas = kelompokAtas.filter(s => (Array.isArray(s.jawaban) ? s.jawaban[idx] : "") === soal.kunci).length;
+        const benarBawah = kelompokBawah.filter(s => (Array.isArray(s.jawaban) ? s.jawaban[idx] : "") === soal.kunci).length;
+        const D = N >= 2 ? (benarAtas / kelompokAtas.length) - (benarBawah / kelompokBawah.length) : 0;
+
+        let statusButir = "Diterima";
+        let badgeStatus = "badge-tuntas";
+        if (N >= 2 && D < 0.20) {
+          statusButir = "Perlu Revisi";
+          badgeStatus = "badge-remed";
+        }
+
+        const cuplikan = soal.pertanyaan.length > 75 ? soal.pertanyaan.slice(0, 75) + "..." : soal.pertanyaan;
+
+        html += `<tr>
+          <td class="fw-bold">${idx + 1}</td>
+          <td class="text-start small">${cuplikan}</td>
+          <td class="fw-bold text-primary">${soal.kunci}</td>
+          <td>${jmlBenar} / ${N}</td>
+          <td><strong>${P.toFixed(2)}</strong> (${kategoriP})</td>
+          <td><strong>${D.toFixed(2)}</strong></td>
+          <td class="small font-monospace">A:${dist.A} | B:${dist.B} | C:${dist.C} | D:${dist.D} | E:${dist.E}</td>
+          <td><span class="${badgeStatus}">${statusButir}</span></td>
+        </tr>`;
+      });
+
+      tbody.innerHTML = html;
+    }
+
+    function hapusSemuaHasilSiswa() {
+      if (confirm("Hapus seluruh riwayat nilai siswa yang tersimpan di perangkat ini?")) {
+        hasilSiswaList = [];
+        localStorage.removeItem("remed_bio_hasil_tingkat_v1");
+        muatDataMonitoring();
+        hitungAnbusoRemedial();
+      }
+    }
+
+    function eksporExcelLengkap() {
+      if (hasilSiswaList.length === 0) {
+        alert("Belum ada data siswa untuk diekspor.");
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const dataSiswaSheet = hasilSiswaList.map((s, i) => ({
+        "No": i + 1,
+        "Waktu Selesai": s.waktu,
+        "Nama Siswa": s.nama,
+        "Kelas": s.kelas,
+        "Tingkat": s.tingkat,
+        "No Absen": Number(s.absen),
+        "Jumlah Benar": s.benar,
+        "Total Soal": s.total,
+        "Nilai Akhir": s.nilai,
+        "Status": s.tuntas ? "TUNTAS" : "REMEDIAL",
+        "Keterangan Waktu": s.statusWaktu || "-",
+        "Rincian Jawaban": Array.isArray(s.jawaban) ? s.jawaban.join(", ") : s.jawaban
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dataSiswaSheet), "Hasil Remedial Siswa");
+
+      ["X", "XI", "XII"].forEach(t => {
+        if (hasilSiswaList.some(s => s.tingkat === t)) {
+          document.getElementById("filterTingkatAnbuso").value = t;
+          hitungAnbusoRemedial();
+          const ws = XLSX.utils.table_to_sheet(document.getElementById("tabelAnbuso"), { raw: true });
+          XLSX.utils.book_append_sheet(wb, ws, `Anbuso Kelas ${t}`);
+        }
+      });
+
+      XLSX.writeFile(wb, "Rekap_Remedial_&_Anbuso_Biologi_MA.xlsx");
+    }
+  </script>
+</body>
+</html>
